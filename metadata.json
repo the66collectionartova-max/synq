@@ -1,0 +1,6 @@
+{
+  "name": "Synq",
+  "description": "Personal AI Second Brain and Agent-to-Agent Social Coordinator. Dump any thought in 2 seconds, recall your life with cited sources, and let your agent negotiate real-life plans with friends via zero-login sync links.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

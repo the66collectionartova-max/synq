@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner-only profile and autonomous agent coordination defaults.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\.]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "homeArea": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "diet": {
+          "type": "array",
+          "description": "Bounded list of up to 8 dietary tags."
+        },
+        "budgetTier": {
+          "type": "string",
+          "enum": ["£", "££", "£££"]
+        },
+        "preferredTimes": {
+          "type": "array",
+          "description": "Bounded list of up to 8 preferred availability labels."
+        },
+        "maxTravelMins": {
+          "type": "number"
+        },
+        "starterSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "handle", "homeArea", "diet", "budgetTier", "preferredTimes", "maxTravelMins", "starterSeeded", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "A single atomized Second Brain memory belonging exclusively to one user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rawText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "cleanSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PLACE", "TASK", "IDEA", "PERSON_NOTE", "GIFT", "HANGOUT_TRIGGER"]
+        },
+        "peopleMentioned": {
+          "type": "array",
+          "description": "Up to 10 names referenced in this memory."
+        },
+        "locationOrVenue": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "dueDateISO": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "triggerHangoutWith": {
+          "type": "array",
+          "description": "Up to 10 names to suggest syncing a hangout with."
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["TEXT", "VOICE", "SHARE_LINK"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "rawText", "cleanSummary", "category", "peopleMentioned", "triggerHangoutWith", "completed", "sourceType", "createdAt", "updatedAt"]
+    },
+    "CircleContact": {
+      "title": "CircleContact",
+      "description": "Private circle contact used to initiate Agent-to-Agent hangout syncs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "usualArea": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dietNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "onSynq": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "usualArea", "dietNote", "onSynq", "createdAt", "updatedAt"]
+    },
+    "SyncPlan": {
+      "title": "SyncPlan",
+      "description": "Shared Agent-to-Agent hangout negotiation room accessible by secret link ID.",
+      "type": "object",
+      "properties": {
+        "hostUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "budgetMaxGBP": {
+          "type": "number"
+        },
+        "vibe": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "timeWindowHint": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["COLLECTING", "NEGOTIATING", "LOCKED"]
+        },
+        "consensus": {
+          "type": "object",
+          "description": "Locked venue and slot consensus produced by the negotiation agent."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["hostUid", "hostName", "title", "area", "budgetMaxGBP", "vibe", "timeWindowHint", "status", "createdAt", "updatedAt"]
+    },
+    "SyncParticipant": {
+      "title": "SyncParticipant",
+      "description": "Sandboxed availability and preference submission for a SyncPlan (zero-login guest or host).",
+      "type": "object",
+      "properties": {
+        "planId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "isGuestWeb": {
+          "type": "boolean"
+        },
+        "freeWindows": {
+          "type": "array",
+          "description": "Up to 8 selected free time slot labels."
+        },
+        "diet": {
+          "type": "array",
+          "description": "Up to 8 dietary requirement tags."
+        },
+        "preferredStation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "budgetMaxGBP": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["planId", "name", "isGuestWeb", "freeWindows", "diet", "preferredStation", "budgetMaxGBP", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only profile and personal agent preferences."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Private owner-only Second Brain memories."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/CircleContact" },
+      "description": "Private owner-only friend circle contacts."
+    },
+    "/syncPlans/{planId}": {
+      "schema": { "$ref": "#/entities/SyncPlan" },
+      "description": "Shared hangout negotiation rooms created by authenticated hosts and viewable by secret plan ID."
+    },
+    "/syncPlans/{planId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/SyncParticipant" },
+      "description": "Sandboxed participant preference submissions (host lists; guests submit via secret plan link)."
+    }
+  }
+}

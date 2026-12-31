@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --synq-bg: #07090F;
+  --synq-surface: #0D111B;
+  --synq-surface-hover: #121826;
+  --synq-border: #1C2438;
+  --synq-border-strong: #28334E;
+  --synq-cobalt: #1C58F2;
+  --synq-cobalt-hover: #2E68FF;
+  --synq-cobalt-soft: rgba(28, 88, 242, 0.13);
+  --synq-cobalt-line: rgba(28, 88, 242, 0.36);
+  --synq-text: #F4F6FB;
+  --synq-text-secondary: #9AA5BC;
+  --synq-text-muted: #68738B;
+}
+
+@layer base {
+  html {
+    background-color: var(--synq-bg);
+    color: var(--synq-text);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom subtle scrollbars for obsidian canvas */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07090F;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1E263B;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2C3856;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

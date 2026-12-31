@@ -1,0 +1,408 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedStringList(val, maxItems, maxItemLen) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= maxItemLen));
+    }
+
+    function isValidUserProfile(data, expectedUid) {
+      return data.keys().hasAll([
+        'ownerId',
+        'displayName',
+        'handle',
+        'homeArea',
+        'diet',
+        'budgetTier',
+        'preferredTimes',
+        'maxTravelMins',
+        'starterSeeded',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'displayName',
+        'handle',
+        'email',
+        'homeArea',
+        'diet',
+        'budgetTier',
+        'preferredTimes',
+        'maxTravelMins',
+        'starterSeeded',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId == expectedUid
+      && isValidId(data.ownerId)
+      && isBoundedString(data.displayName, 1, 80)
+      && isBoundedString(data.handle, 1, 40)
+      && data.handle.matches('^[a-zA-Z0-9_\\.]+$')
+      && isOptionalBoundedString(data, 'email', 160)
+      && isBoundedString(data.homeArea, 0, 80)
+      && isBoundedStringList(data.diet, 8, 40)
+      && data.budgetTier in ['£', '££', '£££']
+      && isBoundedStringList(data.preferredTimes, 8, 60)
+      && data.maxTravelMins is number
+      && data.maxTravelMins >= 5
+      && data.maxTravelMins <= 120
+      && data.starterSeeded is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMemoryItem(data, expectedUid) {
+      return data.keys().hasAll([
+        'ownerId',
+        'rawText',
+        'cleanSummary',
+        'category',
+        'peopleMentioned',
+        'triggerHangoutWith',
+        'completed',
+        'sourceType',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'rawText',
+        'cleanSummary',
+        'category',
+        'peopleMentioned',
+        'locationOrVenue',
+        'dueDateISO',
+        'triggerHangoutWith',
+        'completed',
+        'sourceType',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId == expectedUid
+      && isValidId(data.ownerId)
+      && isBoundedString(data.rawText, 1, 2000)
+      && isBoundedString(data.cleanSummary, 1, 400)
+      && data.category in ['PLACE', 'TASK', 'IDEA', 'PERSON_NOTE', 'GIFT', 'HANGOUT_TRIGGER']
+      && isBoundedStringList(data.peopleMentioned, 10, 60)
+      && isOptionalBoundedString(data, 'locationOrVenue', 160)
+      && isOptionalBoundedString(data, 'dueDateISO', 32)
+      && isBoundedStringList(data.triggerHangoutWith, 10, 60)
+      && data.completed is bool
+      && data.sourceType in ['TEXT', 'VOICE', 'SHARE_LINK']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCircleContact(data, expectedUid) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'usualArea',
+        'dietNote',
+        'onSynq',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'handle',
+        'usualArea',
+        'dietNote',
+        'onSynq',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId == expectedUid
+      && isValidId(data.ownerId)
+      && isBoundedString(data.name, 1, 80)
+      && isOptionalBoundedString(data, 'handle', 40)
+      && isBoundedString(data.usualArea, 0, 80)
+      && isBoundedString(data.dietNote, 0, 120)
+      && data.onSynq is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidVenuePick(pick) {
+      return pick is map
+        && pick.keys().hasAll(['venueName', 'neighborhood', 'estimatedCostPerPersonGBP', 'whyItWins'])
+        && pick.keys().hasOnly(['venueName', 'neighborhood', 'estimatedCostPerPersonGBP', 'whyItWins'])
+        && isBoundedString(pick.venueName, 1, 120)
+        && isBoundedString(pick.neighborhood, 1, 120)
+        && pick.estimatedCostPerPersonGBP is number
+        && pick.estimatedCostPerPersonGBP >= 0
+        && pick.estimatedCostPerPersonGBP <= 500
+        && isBoundedString(pick.whyItWins, 1, 320);
+    }
+
+    function isValidConsensus(consensus) {
+      return consensus is map
+        && consensus.keys().hasAll(['winningSlot', 'primaryPick', 'backupPick', 'whatsappShareMessage'])
+        && consensus.keys().hasOnly(['winningSlot', 'primaryPick', 'backupPick', 'tradeOffNotes', 'whatsappShareMessage', 'lockedAt'])
+        && isBoundedString(consensus.winningSlot, 1, 120)
+        && isValidVenuePick(consensus.primaryPick)
+        && consensus.backupPick is map
+        && consensus.backupPick.keys().hasAll(['venueName', 'whyItWorks'])
+        && consensus.backupPick.keys().hasOnly(['venueName', 'neighborhood', 'whyItWorks'])
+        && isBoundedString(consensus.backupPick.venueName, 1, 120)
+        && isOptionalBoundedString(consensus.backupPick, 'neighborhood', 120)
+        && isBoundedString(consensus.backupPick.whyItWorks, 1, 320)
+        && isOptionalBoundedString(consensus, 'tradeOffNotes', 400)
+        && isBoundedString(consensus.whatsappShareMessage, 1, 1000)
+        && (!( 'lockedAt' in consensus ) || consensus.lockedAt is timestamp);
+    }
+
+    function isValidSyncPlan(data) {
+      return data.keys().hasAll([
+        'hostUid',
+        'hostName',
+        'title',
+        'area',
+        'budgetMaxGBP',
+        'vibe',
+        'timeWindowHint',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'hostUid',
+        'hostName',
+        'title',
+        'area',
+        'budgetMaxGBP',
+        'vibe',
+        'timeWindowHint',
+        'status',
+        'consensus',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.hostUid)
+      && isBoundedString(data.hostName, 1, 80)
+      && isBoundedString(data.title, 1, 120)
+      && isBoundedString(data.area, 1, 100)
+      && data.budgetMaxGBP is number
+      && data.budgetMaxGBP >= 0
+      && data.budgetMaxGBP <= 1000
+      && isBoundedString(data.vibe, 0, 200)
+      && isBoundedString(data.timeWindowHint, 0, 120)
+      && data.status in ['COLLECTING', 'NEGOTIATING', 'LOCKED']
+      && (!( 'consensus' in data ) || data.consensus == null || isValidConsensus(data.consensus))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data, expectedPlanId) {
+      return data.keys().hasAll([
+        'planId',
+        'name',
+        'isGuestWeb',
+        'freeWindows',
+        'diet',
+        'preferredStation',
+        'budgetMaxGBP',
+        'note',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'planId',
+        'name',
+        'isGuestWeb',
+        'freeWindows',
+        'diet',
+        'preferredStation',
+        'budgetMaxGBP',
+        'note',
+        'createdAt'
+      ])
+      && data.planId == expectedPlanId
+      && isValidId(data.planId)
+      && isBoundedString(data.name, 1, 80)
+      && data.isGuestWeb is bool
+      && isBoundedStringList(data.freeWindows, 8, 80)
+      && isBoundedStringList(data.diet, 8, 40)
+      && isBoundedString(data.preferredStation, 0, 80)
+      && data.budgetMaxGBP is number
+      && data.budgetMaxGBP >= 0
+      && data.budgetMaxGBP <= 1000
+      && isBoundedString(data.note, 0, 240)
+      && data.createdAt is timestamp;
+    }
+
+    // Owner-only user profile & private Second Brain collections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'handle',
+          'homeArea',
+          'diet',
+          'budgetTier',
+          'preferredTimes',
+          'maxTravelMins',
+          'starterSeeded',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && isValidMemoryItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && isValidMemoryItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'rawText',
+            'cleanSummary',
+            'category',
+            'peopleMentioned',
+            'locationOrVenue',
+            'dueDateISO',
+            'triggerHangoutWith',
+            'completed',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(memoryId);
+      }
+
+      match /contacts/{contactId} {
+        allow get: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(contactId)
+          && isValidCircleContact(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(contactId)
+          && isValidCircleContact(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'handle',
+            'usualArea',
+            'dietNote',
+            'onSynq',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(contactId);
+      }
+    }
+
+    // Shared Sync Plans: single-doc get by secret link ID for zero-login guests; strict host control for mutations and listing
+    match /syncPlans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if isVerifiedUser() && resource.data.hostUid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidSyncPlan(incoming())
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'COLLECTING'
+        && (!('consensus' in incoming()) || incoming().consensus == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidSyncPlan(incoming())
+        && existing().hostUid == request.auth.uid
+        && existing().status != 'LOCKED'
+        && incoming().hostUid == existing().hostUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'COLLECTING' && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'area', 'budgetMaxGBP', 'vibe', 'timeWindowHint', 'updatedAt'])) ||
+          (incoming().status == 'NEGOTIATING' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (incoming().status == 'LOCKED' && incoming().consensus != null && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'consensus', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(planId) && existing().hostUid == request.auth.uid;
+
+      match /participants/{participantId} {
+        allow get: if isValidId(planId)
+          && isValidId(participantId)
+          && isVerifiedUser()
+          && get(/databases/$(database)/documents/syncPlans/$(planId)).data.hostUid == request.auth.uid;
+        allow list: if isValidId(planId)
+          && isVerifiedUser()
+          && get(/databases/$(database)/documents/syncPlans/$(planId)).data.hostUid == request.auth.uid;
+        allow create: if isValidId(planId)
+          && isValidId(participantId)
+          && isValidParticipant(incoming(), planId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/syncPlans/$(planId))
+          && get(/databases/$(database)/documents/syncPlans/$(planId)).data.status == 'COLLECTING';
+        allow update: if false;
+        allow delete: if isValidId(planId)
+          && isValidId(participantId)
+          && isVerifiedUser()
+          && get(/databases/$(database)/documents/syncPlans/$(planId)).data.hostUid == request.auth.uid;
+      }
+    }
+  }
+}
